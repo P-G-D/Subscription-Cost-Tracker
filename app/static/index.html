@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subscription Cost Tracker</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Subscription Cost Tracker</h1>
+            <p>Track and analyze your recurring subscriptions</p>
+        </header>
+
+        <section class="totals-section">
+            <div class="total-card">
+                <h3>Daily</h3>
+                <p id="total-daily" class="amount">₹0.00</p>
+            </div>
+            <div class="total-card">
+                <h3>Weekly</h3>
+                <p id="total-weekly" class="amount">₹0.00</p>
+            </div>
+            <div class="total-card">
+                <h3>Monthly</h3>
+                <p id="total-monthly" class="amount">₹0.00</p>
+            </div>
+            <div class="total-card">
+                <h3>Yearly</h3>
+                <p id="total-yearly" class="amount">₹0.00</p>
+            </div>
+        </section>
+
+        <section class="actions-section">
+            <button onclick="showAddSubscriptionForm()" class="btn-primary">Add Subscription</button>
+            <button onclick="exportCSV()" class="btn-secondary">Export CSV</button>
+            <button onclick="deleteAllData()" class="btn-danger">Delete All Data</button>
+            <input type="text" id="search-input" placeholder="Search subscriptions..." onkeyup="searchSubscriptions()">
+        </section>
+
+        <div id="add-subscription-form" class="modal" style="display: none;">
+            <div class="modal-content">
+                <span class="close" onclick="closeAddSubscriptionForm()">&times;</span>
+                <h2>Add Subscription</h2>
+                <form onsubmit="addSubscription(event)">
+                    <input type="text" id="sub-name" placeholder="Name" required>
+                    <input type="number" id="sub-price" placeholder="Price" step="0.01" min="0.01" required>
+                    <input type="number" id="sub-interval-value" placeholder="Interval Value" min="1" required>
+                    <select id="sub-interval-unit" required>
+                        <option value="days">Days</option>
+                        <option value="weeks">Weeks</option>
+                        <option value="months" selected>Months</option>
+                        <option value="years">Years</option>
+                    </select>
+                    <input type="text" id="sub-category" placeholder="Category (optional)">
+                    <input type="text" id="sub-payment-method" placeholder="Payment Method (optional)">
+                    <input type="text" id="sub-currency" placeholder="Currency" value="INR">
+                    <input type="number" id="sub-tax-rate" placeholder="Tax Rate %" step="0.01" min="0" max="100" value="0">
+                    <button type="submit" class="btn-primary">Add</button>
+                </form>
+            </div>
+        </div>
+
+        <section class="subscriptions-section">
+            <h2>Your Subscriptions</h2>
+            <div id="subscriptions-list"></div>
+        </section>
+
+        <div id="edit-subscription-modal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <span class="close" onclick="closeEditModal()">&times;</span>
+                <h2>Edit Subscription</h2>
+                <form onsubmit="updateSubscription(event)">
+                    <input type="hidden" id="edit-sub-id">
+                    <input type="text" id="edit-sub-name" placeholder="Name" required>
+                    <input type="number" id="edit-sub-price" placeholder="Price" step="0.01" min="0.01" required>
+                    <input type="number" id="edit-sub-interval-value" placeholder="Interval Value" min="1" required>
+                    <select id="edit-sub-interval-unit" required>
+                        <option value="days">Days</option>
+                        <option value="weeks">Weeks</option>
+                        <option value="months" selected>Months</option>
+                        <option value="years">Years</option>
+                    </select>
+                    <input type="text" id="edit-sub-category" placeholder="Category (optional)">
+                    <input type="text" id="edit-sub-payment-method" placeholder="Payment Method (optional)">
+                    <input type="number" id="edit-sub-tax-rate" placeholder="Tax Rate %" step="0.01" min="0" max="100" value="0">
+                    <button type="submit" class="btn-primary">Update</button>
+                </form>
+            </div>
+        </div>
+
+        <div id="pause-modal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <span class="close" onclick="closePauseModal()">&times;</span>
+                <h2>Manage Pause Periods</h2>
+                <div id="pause-list"></div>
+                <hr>
+                <h3>Add New Pause Period</h3>
+                <form onsubmit="addPausePeriod(event)">
+                    <input type="hidden" id="pause-sub-id">
+                    <label>Start Date:</label>
+                    <input type="datetime-local" id="pause-start-date" required>
+                    <label>End Date:</label>
+                    <input type="datetime-local" id="pause-end-date" required>
+                    <button type="submit" class="btn-primary">Add Pause Period</button>
+                </form>
+            </div>
+        </div>
+
+        <div id="payment-modal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <span class="close" onclick="closePaymentModal()">&times;</span>
+                <h2>Record Payment</h2>
+                <form onsubmit="recordPayment(event)">
+                    <input type="hidden" id="payment-sub-id">
+                    <label>Payment Date:</label>
+                    <input type="datetime-local" id="payment-date" required>
+                    <label>Amount:</label>
+                    <input type="number" id="payment-amount" placeholder="Amount" step="0.01" min="0.01" required>
+                    <button type="submit" class="btn-primary">Record Payment</button>
+                </form>
+            </div>
+        </div>
+
+        <div id="transactions-modal" class="modal" style="display: none;">
+            <div class="modal-content large-modal">
+                <span class="close" onclick="closeTransactionsModal()">&times;</span>
+                <h2 id="transactions-title">Payment History</h2>
+                <div id="transactions-list"></div>
+            </div>
+        </div>
+
+        <div id="edit-transaction-modal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <span class="close" onclick="closeEditTransactionModal()">&times;</span>
+                <h2>Edit Payment</h2>
+                <form onsubmit="updateTransaction(event)">
+                    <input type="hidden" id="edit-trans-id">
+                    <input type="hidden" id="edit-trans-sub-id">
+                    <label>Payment Date:</label>
+                    <input type="datetime-local" id="edit-trans-date" required>
+                    <label>Amount:</label>
+                    <input type="number" id="edit-trans-amount" placeholder="Amount" step="0.01" min="0.01" required>
+                    <button type="submit" class="btn-primary">Update Payment</button>
+                </form>
+            </div>
+        </div>
+
+        <section class="charts-section">
+            <div class="chart-container">
+                <h3>Spending Distribution</h3>
+                <canvas id="pie-chart"></canvas>
+            </div>
+            <div class="chart-container">
+                <h3>Monthly Cost Comparison</h3>
+                <canvas id="bar-chart"></canvas>
+            </div>
+            <div class="chart-container full-width">
+                <h3>Spending Trend</h3>
+                <canvas id="trend-chart"></canvas>
+            </div>
+        </section>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
